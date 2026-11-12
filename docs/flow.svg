@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1538" viewBox="0 0 480 1538" font-family="Inter, -apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, &#x27;Liberation Sans&#x27;, sans-serif" role="img" aria-labelledby="figure-title figure-description">
+<title id="figure-title">How Orchid ORF works</title>
+<desc id="figure-description">Orchid ORF, genecalling: 12 stages of the default run, with code evidence.</desc>
+<rect x="0.5" y="0.5" width="479" height="1537" fill="#ffffff" stroke="#d5dde1" rx="8"/>
+<text x="16" y="29.4" font-size="15" fill="#202c3a" font-weight="600">Orchid ORF</text>
+<text x="16" y="49.32" font-size="12" fill="#56657a">genecalling · default run as benchmarked</text>
+<defs><marker id="arrow" markerWidth="7" markerHeight="6" refX="7" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L7,3 L0,6 Z" fill="#56657a"/></marker></defs>
+<path d="M240,204 V228" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,302 V326" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,433 V457" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,525 V549" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,638 V662" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,751 V775" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,864 V888" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,977 V1001" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1069 V1093" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1182 V1206" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1313 V1337" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1426 V1450" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,112 V136" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)" data-first-input="genome"/>
+<g data-stage="code">
+<rect x="16" y="136" width="448" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="157.04" font-size="14" fill="#202c3a" font-weight="600">Infer stop codons</text>
+<text x="28" y="177.32" font-size="12" fill="#56657a">Compare standard, TGA-sense and TAG-sense ORF coverage; switch</text>
+<text x="28" y="192.32" font-size="12" fill="#56657a">if gain &gt;max(3,500 bp, 1.8 % of input).</text>
+</g>
+<g data-stage="standard">
+<rect x="16" y="228" width="448" height="74" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="247.96" font-size="11" fill="#56657a" font-weight="600">If ≥100 contigs, ≥80 % ≤2 kb</text>
+<text x="28" y="270.04" font-size="14" fill="#202c3a" font-weight="600">Restore standard stops</text>
+<text x="28" y="290.32" font-size="12" fill="#56657a">Use TAA, TAG and TGA as stops, overriding the inferred stop set.</text>
+</g>
+<g data-stage="candidates">
+<rect x="16" y="326" width="448" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="345.96" font-size="11" fill="#56657a" font-weight="600">Candidate generation</text>
+<text x="28" y="368.04" font-size="14" fill="#202c3a" font-weight="600">Enumerate candidate ORFs</text>
+<text x="28" y="388.32" font-size="12" fill="#56657a">Scan six frames from first ATG/GTG/TTG to a stop, ≥90 bp; permit 5′</text>
+<text x="28" y="403.32" font-size="12" fill="#56657a">partial ORFs at contig edges.</text>
+<text x="28" y="417.96" font-size="11" fill="#56657a">Drops: ORFs &lt;90 bp or lacking stops</text>
+</g>
+<g data-stage="training">
+<rect x="16" y="457" width="448" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="478.04" font-size="14" fill="#202c3a" font-weight="600">Train a global codon model</text>
+<text x="28" y="498.32" font-size="12" fill="#56657a">Fit codon/background log odds from ≥420 bp seeds with ≤20 %</text>
+<text x="28" y="513.32" font-size="12" fill="#56657a">overlap; pseudocounts are 1 and 4.</text>
+</g>
+<g data-stage="gc_models">
+<rect x="16" y="549" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="568.96" font-size="11" fill="#56657a" font-weight="600">Model training · If mixed input</text>
+<text x="28" y="591.04" font-size="14" fill="#202c3a" font-weight="600">Fit models by contig GC</text>
+<text x="28" y="611.32" font-size="12" fill="#56657a">For ≥1 Mb, ≥20 contigs, weighted GC SD &gt;0.035: fit six GC bins; use</text>
+<text x="28" y="626.32" font-size="12" fill="#56657a">global below 5,000 seed codons.</text>
+</g>
+<g data-stage="coding">
+<rect x="16" y="662" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="681.96" font-size="11" fill="#56657a" font-weight="600">Coding model</text>
+<text x="28" y="704.04" font-size="14" fill="#202c3a" font-weight="600">Sum codon log odds</text>
+<text x="28" y="724.32" font-size="12" fill="#56657a">Sum in-frame codon log odds under each contig&#x27;s model, excluding the</text>
+<text x="28" y="739.32" font-size="12" fill="#56657a">terminal stop.</text>
+</g>
+<g data-stage="prior">
+<rect x="16" y="775" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="794.96" font-size="11" fill="#56657a" font-weight="600">If input &lt;250 kb</text>
+<text x="28" y="817.04" font-size="14" fill="#202c3a" font-weight="600">Blend a small-input prior</text>
+<text x="28" y="837.32" font-size="12" fill="#56657a">Blend with fixed codon priors using weight 30,000/(30,000 + total</text>
+<text x="28" y="852.32" font-size="12" fill="#56657a">input bp).</text>
+</g>
+<g data-stage="length">
+<rect x="16" y="888" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="907.96" font-size="11" fill="#56657a" font-weight="600">Coding model</text>
+<text x="28" y="930.04" font-size="14" fill="#202c3a" font-weight="600">Add ORF length evidence</text>
+<text x="28" y="950.32" font-size="12" fill="#56657a">Add 0.02 × ORF length in bp − 5 to the coding score; add 2 more for</text>
+<text x="28" y="965.32" font-size="12" fill="#56657a">ORFs ≥600 bp.</text>
+</g>
+<g data-stage="cutoff">
+<rect x="16" y="1001" width="448" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="1022.04" font-size="14" fill="#202c3a" font-weight="600">Screen candidates by score</text>
+<text x="28" y="1042.32" font-size="12" fill="#56657a">Require score ≥3 (≥5 on contigs ≤1,800 bp) for ORFs &lt;360 bp;</text>
+<text x="28" y="1057.32" font-size="12" fill="#56657a">require ≥−3 for longer ORFs.</text>
+</g>
+<g data-stage="selection">
+<rect x="16" y="1093" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<rect x="28" y="1105" width="8" height="8" transform="rotate(45 32 1109)" fill="#D55E00"/>
+<text x="40" y="1112.96" font-size="11" fill="#56657a" font-weight="600">Gene selection</text>
+<text x="28" y="1135.04" font-size="14" fill="#202c3a" font-weight="600">Resolve overlaps greedily</text>
+<text x="28" y="1155.32" font-size="12" fill="#56657a">In score order, cap overlap/shorter ORF at 45 % across strands, 55 %</text>
+<text x="28" y="1170.32" font-size="12" fill="#56657a">within (80 % if input &lt;250 kb).</text>
+</g>
+<g data-stage="recovery">
+<rect x="16" y="1206" width="448" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="1225.96" font-size="11" fill="#56657a" font-weight="600">If input &lt;250 kb</text>
+<text x="28" y="1248.04" font-size="14" fill="#202c3a" font-weight="600">Recover uncovered candidates</text>
+<text x="28" y="1268.32" font-size="12" fill="#56657a">Recover dominant-strand ORFs (≥75 % of called bp) with score ≥−5</text>
+<text x="28" y="1283.32" font-size="12" fill="#56657a">and ≥60 bp, ≥35 % uncovered.</text>
+<text x="28" y="1297.96" font-size="11" fill="#56657a">Drops: unrecovered candidates</text>
+</g>
+<g data-stage="starts">
+<rect x="16" y="1337" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="1356.96" font-size="11" fill="#56657a" font-weight="600">Translation initiation</text>
+<text x="28" y="1379.04" font-size="14" fill="#202c3a" font-weight="600">Refine starts and write CDS</text>
+<text x="28" y="1399.32" font-size="12" fill="#56657a">Weight ATG/GTG/TTG by 0/−1.5/−2, penalize shifts and reward</text>
+<text x="28" y="1414.32" font-size="12" fill="#56657a">upstream AGGAGG matches; write sorted GFF3.</text>
+</g>
+<g data-input="genome">
+<rect x="16" y="64" width="448" height="48" fill="#edf2f3" rx="6"/>
+<text x="240" y="84.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Genome</text>
+<text x="240" y="101.96" font-size="11" fill="#56657a" text-anchor="middle">FASTA</text>
+</g>
+<g>
+<rect x="16" y="1450" width="448" height="48" fill="none" rx="6" stroke="#202c3a" stroke-width="1.5"/>
+<text x="240" y="1470.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Predicted CDS</text>
+<text x="240" y="1487.96" font-size="11" fill="#56657a" text-anchor="middle">GFF3</text>
+</g>
+<rect x="16" y="1516" width="8" height="8" transform="rotate(45 20 1520)" fill="#D55E00"/>
+<text x="30" y="1523.96" font-size="11" fill="#56657a">step uses a method outside the reference library (figure 2)</text>
+</svg>

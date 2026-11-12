@@ -1,0 +1,852 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "Orchid ORF",
+  "category": "genecalling",
+  "source": {
+    "files": [
+      "build.sh",
+      "orchid.cpp",
+      "run.sh"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-12"
+  },
+  "inputs": [
+    {
+      "id": "genome",
+      "label": "Genome",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "stages": [
+    {
+      "id": "code",
+      "title": "Infer stop codons",
+      "detail": "Compare standard, TGA-sense and TAG-sense ORF coverage; switch if gain >max(3,500 bp, 1.8 % of input).",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "genome"
+      ],
+      "evidence": [
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            275,
+            275
+          ],
+          "snippet": "auto cs=read_fasta(argv[1]);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            276,
+            276
+          ],
+          "snippet": "int code=choose_code(cs);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            39,
+            39
+          ],
+          "snippet": "return c==48 || (c==50 && code!=2) || (c==56 && code!=1);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            160,
+            160
+          ],
+          "snippet": "for(int code=0;code<3;code++) {"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            161,
+            161
+          ],
+          "snippet": "auto v=enumerate(cs,code,180); vector<int> q(v.size());iota(q.begin(),q.end(),0);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            164,
+            164
+          ],
+          "snippet": "if(o.len<300)break;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            164,
+            164
+          ],
+          "snippet": "if(ov<o.len*.25){cov+=o.len-ov;used[o.ctg].push_back({o.lo,o.hi});}"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            170,
+            170
+          ],
+          "snippet": "if(val[best]>val[0]+max(3500.0,total*.018))return best;"
+        },
+        {
+          "file": "run.sh",
+          "lines": [
+            8,
+            8
+          ],
+          "snippet": "exec \"$here/orchid\" \"$1\" \"$2\" \"$3\""
+        }
+      ]
+    },
+    {
+      "id": "standard",
+      "title": "Restore standard stops",
+      "detail": "Use TAA, TAG and TGA as stops, overriding the inferred stop set.",
+      "methods": [],
+      "condition": "If ≥100 contigs, ≥80 % ≤2 kb",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            277,
+            277
+          ],
+          "snippet": "int nshort=0;for(auto&c:cs)nshort+=(c.seq.size()<=2000);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            282,
+            282
+          ],
+          "snippet": "if(cs.size()>=100 && nshort>=.8*cs.size())code=0;"
+        }
+      ]
+    },
+    {
+      "id": "candidates",
+      "title": "Enumerate candidate ORFs",
+      "detail": "Scan six frames from first ATG/GTG/TTG to a stop, ≥90 bp; permit 5′ partial ORFs at contig edges.",
+      "methods": [
+        "candidate_generation/orf_enumeration/six_frame_orf_scan",
+        "candidate_generation/sequence_edges/partial_genes_at_sequence_edges"
+      ],
+      "condition": null,
+      "drops": "ORFs <90 bp or lacking stops",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            283,
+            283
+          ],
+          "snippet": "auto cand=enumerate(cs,code,90);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            56,
+            56
+          ],
+          "snippet": "for(int fr=0;fr<3;fr++) {"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            60,
+            60
+          ],
+          "snippet": "if(c<0) { seg=p+3; continue; }"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            61,
+            61
+          ],
+          "snippet": "if(!is_stop(c,code)) continue;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            63,
+            63
+          ],
+          "snippet": "for(int q=seg;q<p;q+=3) if(is_start(codon_id(s,q))) { first=q; break; }"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            65,
+            65
+          ],
+          "snippet": "if(seg==fr && p-seg+3>=minlen &&"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            66,
+            66
+          ],
+          "snippet": "(first<0 || p-first+3<minlen)) { first=seg; partial=true; }"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            67,
+            67
+          ],
+          "snippet": "if(first>=0 && p-first+3>=minlen) {"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            81,
+            81
+          ],
+          "snippet": "scan_strand(cs[i].seq,i,false,code,v,minlen);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            82,
+            82
+          ],
+          "snippet": "string rc=revcomp(cs[i].seq); scan_strand(rc,i,true,code,v,minlen);"
+        }
+      ]
+    },
+    {
+      "id": "training",
+      "title": "Train a global codon model",
+      "detail": "Fit codon/background log odds from ≥420 bp seeds with ≤20 % overlap; pseudocounts are 1 and 4.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            284,
+            284
+          ],
+          "snippet": "Model global=train_model(cs,cand);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            105,
+            105
+          ],
+          "snippet": "array<double,64> cc{}, bg{}; cc.fill(1.0);bg.fill(4.0);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            108,
+            108
+          ],
+          "snippet": "for(int p=0;p+2<(int)c.seq.size();p++) { int x=codon_id(c.seq,p);if(x>=0)bg[x]++; }"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            111,
+            111
+          ],
+          "snippet": "sort(ids.begin(),ids.end(),[&](int a,int b){return v[a].len>v[b].len;});"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            115,
+            115
+          ],
+          "snippet": "auto&o=v[z]; if(o.len<420)break;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            117,
+            117
+          ],
+          "snippet": "int ov=0; for(auto [a,b]:used[o.ctg]) ov+=max(0,min(b,o.hi)-max(a,o.lo)+1);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            118,
+            118
+          ],
+          "snippet": "if(ov>o.len/5)continue;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            121,
+            121
+          ],
+          "snippet": "for(int p=a;p+2<a+o.len-3;p+=3){int x=codon_id(seq,p);if(x>=0)cc[x]++;}"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            126,
+            126
+          ],
+          "snippet": "Model m; for(int x=0;x<64;x++)m.logc[x]=log(cc[x]/sc)-log(bg[x]/sb);"
+        }
+      ]
+    },
+    {
+      "id": "gc_models",
+      "title": "Fit models by contig GC",
+      "detail": "For ≥1 Mb, ≥20 contigs, weighted GC SD >0.035: fit six GC bins; use global below 5,000 seed codons.",
+      "methods": [
+        "model_training/model_choice/gc_content_selection"
+      ],
+      "condition": "If mixed input",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            287,
+            287
+          ],
+          "snippet": "bin[i]=gc_bin(cs[i].seq);total+=cs[i].seq.size();"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            289,
+            289
+          ],
+          "snippet": "double x=good?double(gc)/good:.5, w=cs[i].seq.size();mean+=w*x;m2+=w*x*x;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            291,
+            291
+          ],
+          "snippet": "mean/=max(1LL,total);double sd=sqrt(max(0.0,m2/max(1LL,total)-mean*mean));"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            292,
+            292
+          ],
+          "snippet": "bool mixed=total>=1000000 && cs.size()>=20 && sd>.035;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            295,
+            295
+          ],
+          "snippet": "models.assign(6,global);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            296,
+            296
+          ],
+          "snippet": "for(int b=0;b<6;b++) {long long n=0;Model x=train_model(cs,cand,&bin,b,&n);if(n>=5000)models[b]=x;}"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            133,
+            133
+          ],
+          "snippet": "if(x<.32)return 0;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            134,
+            134
+          ],
+          "snippet": "if(x<.40)return 1;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            135,
+            135
+          ],
+          "snippet": "if(x<.48)return 2;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            136,
+            136
+          ],
+          "snippet": "if(x<.56)return 3;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            137,
+            137
+          ],
+          "snippet": "if(x<.64)return 4;"
+        }
+      ]
+    },
+    {
+      "id": "coding",
+      "title": "Sum codon log odds",
+      "detail": "Sum in-frame codon log odds under each contig's model, excluding the terminal stop.",
+      "methods": [
+        "coding_model/word_statistics/in_frame_word_log_odds"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            208,
+            208
+          ],
+          "snippet": "o.raw=coding_score(cs[o.ctg],o,models[mid[o.ctg]]);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            144,
+            144
+          ],
+          "snippet": "for(int p=a;p+2<a+o.len-3;p+=3){int x=codon_id(*sp,p);if(x>=0){s+=m.logc[x];k++;}}"
+        }
+      ]
+    },
+    {
+      "id": "prior",
+      "title": "Blend a small-input prior",
+      "detail": "Blend with fixed codon priors using weight 30,000/(30,000 + total input bp).",
+      "methods": [],
+      "condition": "If input <250 kb",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            206,
+            206
+          ],
+          "snippet": "double prior_w = total<250000 ? 30000.0/(30000.0+total) : 0.0;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            209,
+            209
+          ],
+          "snippet": "if(prior_w)o.raw=(1-prior_w)*o.raw+prior_w*prior_score(cs[o.ctg],o);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            151,
+            151
+          ],
+          "snippet": "for(int p=a;p+2<a+o.len-3;p+=3){int x=codon_id(*sp,p);if(x>=0)s+=PHAGE_PRIOR[x];}"
+        }
+      ]
+    },
+    {
+      "id": "length",
+      "title": "Add ORF length evidence",
+      "detail": "Add 0.02 × ORF length in bp − 5 to the coding score; add 2 more for ORFs ≥600 bp.",
+      "methods": [
+        "coding_model/orf_length_statistics/orf_length_distribution"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            211,
+            211
+          ],
+          "snippet": "o.score=o.raw + .020*o.len - 5.0;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            212,
+            212
+          ],
+          "snippet": "if(o.len>=600)o.score+=2.0;"
+        }
+      ]
+    },
+    {
+      "id": "cutoff",
+      "title": "Screen candidates by score",
+      "detail": "Require score ≥3 (≥5 on contigs ≤1,800 bp) for ORFs <360 bp; require ≥−3 for longer ORFs.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            221,
+            221
+          ],
+          "snippet": "double call_cutoff=3.0, short_cutoff=5.0, long_cutoff=-3.0;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            226,
+            226
+          ],
+          "snippet": "double cc=cs[o.ctg].seq.size()<=1800?short_cutoff:call_cutoff;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            227,
+            227
+          ],
+          "snippet": "if((o.len<360 && o.score<cc) || (o.len>=360 && o.score<long_cutoff))continue;"
+        }
+      ]
+    },
+    {
+      "id": "selection",
+      "title": "Resolve overlaps greedily",
+      "detail": "In score order, cap overlap/shorter ORF at 45 % across strands, 55 % within (80 % if input <250 kb).",
+      "methods": [
+        "gene_selection/local_selection/greedy_overlap_resolution"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            218,
+            218
+          ],
+          "snippet": "sort(v.begin(),v.end(),[](const Orf&a,const Orf&b){return a.score>b.score;});"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            230,
+            230
+          ],
+          "snippet": "auto&g=keep[j];int ov=max(0,min(o.hi,g.hi)-max(o.lo,g.lo)+1);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            232,
+            232
+          ],
+          "snippet": "if(o.strand!=g.strand && ov>min(o.len,g.len)*.45)bad++;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            233,
+            233
+          ],
+          "snippet": "else if(o.strand==g.strand && ov>min(o.len,g.len)*(total<250000?.80:.55))bad++;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            235,
+            235
+          ],
+          "snippet": "if(!bad){byc[o.ctg].push_back(keep.size());keep.push_back(o);}"
+        }
+      ]
+    },
+    {
+      "id": "recovery",
+      "title": "Recover uncovered candidates",
+      "detail": "Recover dominant-strand ORFs (≥75 % of called bp) with score ≥−5 and ≥60 bp, ≥35 % uncovered.",
+      "methods": [],
+      "condition": "If input <250 kb",
+      "drops": "unrecovered candidates",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            243,
+            243
+          ],
+          "snippet": "if(total<250000) {"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            245,
+            245
+          ],
+          "snippet": "for(auto&o:keep)orient[o.ctg][o.strand=='-'?1:0]+=o.len;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            249,
+            249
+          ],
+          "snippet": "if(z && max(orient[c][0],orient[c][1])>=.75*z)"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            250,
+            250
+          ],
+          "snippet": "dom[c]=orient[c][1]>orient[c][0]?'-':'+';"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            254,
+            254
+          ],
+          "snippet": "return v[a].score+.02*v[a].len>v[b].score+.02*v[b].len;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            258,
+            258
+          ],
+          "snippet": "Orf o=v[ix];if(o.score < -5.0 || !dom[o.ctg] || o.strand!=dom[o.ctg] || already(o))continue;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            263,
+            263
+          ],
+          "snippet": "for(auto [a,b]:x){a=max(a,edge+1);if(b>=a){covered+=b-a+1;edge=b;}}"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            265,
+            265
+          ],
+          "snippet": "if(uncovered>=60 && uncovered>=.35*o.len)keep.push_back(o);"
+        }
+      ]
+    },
+    {
+      "id": "starts",
+      "title": "Refine starts and write CDS",
+      "detail": "Weight ATG/GTG/TTG by 0/−1.5/−2, penalize shifts and reward upstream AGGAGG matches; write sorted GFF3.",
+      "methods": [
+        "translation_initiation/start_codon_model/start_codon_type_weights"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            268,
+            268
+          ],
+          "snippet": "pick_starts(keep,cs);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            184,
+            184
+          ],
+          "snippet": "int c=codon_id(*sp,p);if(!is_start(c))continue;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            185,
+            185
+          ],
+          "snippet": "double z=(c==14?0.0:c==46?-1.5:-2.0)-.020*(p-seg);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            187,
+            187
+          ],
+          "snippet": "const char *sd=\"AGGAGG\";"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            188,
+            188
+          ],
+          "snippet": "for(int gap=4;gap<=14;gap++) {"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            190,
+            190
+          ],
+          "snippet": "for(int j=0;j<6;j++)mt+=((*sp)[a+j]==sd[j]);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            191,
+            191
+          ],
+          "snippet": "if((*sp)[a+0]=='G'&&(*sp)[a+1]=='G')mt++;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            195,
+            195
+          ],
+          "snippet": "if(z>bv){bv=z;best=p;}"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            197,
+            197
+          ],
+          "snippet": "o.len=stop-best+3;"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            198,
+            198
+          ],
+          "snippet": "if(o.strand=='+'){o.lo=best;o.start=best;}"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            199,
+            199
+          ],
+          "snippet": "else{o.hi=(int)sp->size()-1-best;o.start=o.hi;}"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            269,
+            269
+          ],
+          "snippet": "sort(keep.begin(),keep.end(),[](const Orf&a,const Orf&b){return a.ctg!=b.ctg?a.ctg<b.ctg:a.lo<b.lo;});"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            301,
+            301
+          ],
+          "snippet": "ofstream out(argv[2]);"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            303,
+            303
+          ],
+          "snippet": "out<<cs[o.ctg].name<<\"\\tOrchidORF\\tCDS\\t\"<<o.lo+1<<\"\\t\"<<o.hi+1"
+        },
+        {
+          "file": "orchid.cpp",
+          "lines": [
+            303,
+            303
+          ],
+          "snippet": "<<o.score<<\"\\t\"<<o.strand<<\"\\t0\\tID=cds\"<<++id<<\"\\n\";"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "code"
+    ],
+    [
+      "standard"
+    ],
+    [
+      "candidates"
+    ],
+    [
+      "training"
+    ],
+    [
+      "gc_models"
+    ],
+    [
+      "coding"
+    ],
+    [
+      "prior"
+    ],
+    [
+      "length"
+    ],
+    [
+      "cutoff"
+    ],
+    [
+      "selection"
+    ],
+    [
+      "recovery"
+    ],
+    [
+      "starts"
+    ]
+  ],
+  "loops": [],
+  "bypass": [],
+  "outputs": [
+    {
+      "id": "cds",
+      "label": "Predicted CDS",
+      "format": "GFF3"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "flow_has_accent_key": true,
+  "flow_stage_count": 12,
+  "flow_stage_titles": [
+    "Infer stop codons",
+    "Restore standard stops",
+    "Enumerate candidate ORFs",
+    "Train a global codon model",
+    "Fit models by contig GC",
+    "Sum codon log odds",
+    "Blend a small-input prior",
+    "Add ORF length evidence",
+    "Screen candidates by score",
+    "Resolve overlaps greedily",
+    "Recover uncovered candidates",
+    "Refine starts and write CDS"
+  ],
+  "tool": "Orchid ORF",
+  "category": "genecalling",
+  "ontology_task": "genecalling",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 33,
+  "tool_method_count": 7,
+  "ontology_outside_count": 1,
+  "ontology_alt": "Orchid ORF ranks 15 of 20 in genecalling (Combined 63.7, SOTA baseline 83.4). It uses 7 ontology methods; 1 is outside the reference library (1 published in field)."
+}
