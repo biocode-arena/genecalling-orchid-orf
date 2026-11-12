@@ -22,16 +22,12 @@ Rank 15 of 20 in the genecalling Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How Orchid ORF works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot. ◆ step uses a method outside the reference library (figure 2).*
 
-The program enumerates stop-terminated ORFs of at least 90 nt across both strands of FASTA contigs, allowing partial starts at contig edges.
-It compares long-ORF support under three stop sets, but forces standard stops for inputs dominated by many short contigs.
-Long, overlap-filtered ORFs train 64-codon log-odds tables against whole-contig triplet frequencies.
-Heterogeneous multi-contig inputs can use six GC-bin models with a global fallback.
-Inputs below 250 kb blend a fixed codon prior into their coding scores.
-Length terms affect candidate ranking, and greedy selection suppresses extensive overlaps.
-A small-input pass can add candidates on a strongly dominant strand when they cover enough unused sequence.
-After selection, start-codon preferences, positional penalties and AGGAGG-like motif matches adjust starts.
-This downstream start refinement can replace partial edge starts and shorten predictions below 90 nt.
-GFF3 output retains the scores computed before refinement.
+- Enumerates stop-terminated ORFs of at least 90 nt on both strands, allowing partial starts at contig edges
+- Compares three stop sets using long ORFs, forcing standard stops for inputs dominated by many short contigs
+- Trains 64-codon log-odds tables on long, overlap-filtered ORFs against whole-contig triplet frequencies
+- Suppresses extensive overlaps by greedy selection after ranking candidates with length terms
+- Can shorten genes below 90 nt by refining starts with codon preferences, positional penalties and AGGAGG-like motifs
+- Writes GFF3 with scores computed before start refinement
 
 ## Design compared with established tools
 
